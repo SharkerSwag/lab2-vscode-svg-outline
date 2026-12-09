@@ -1,0 +1,32 @@
+{
+  "name": "svg-lab-explorer-outline",
+  "displayName": "SVG Lab Explorer and Outline",
+  "description": "Show SVG explorer badges and navigable XML structure",
+  "version": "0.1.0",
+  "publisher": "lab26",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:xml",
+    "workspaceContains:**/*.svg"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "test:host": "npm run build && node scripts/run-host-test.cjs"
+  },
+  "dependencies": {
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/vscode": "1.100.0",
+    "@types/ws": "8.18.1",
+    "@vscode/test-electron": "3.1.0",
+    "typescript": "5.9.3",
+    "ws": "8.18.3"
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 120">
+  <g id="flow">
+    <rect id="start" x="20" y="30" width="100" height="48" fill="#4a90d9"/>
+    <g id="labels">
+      <text x="30" y="58">开始</text>
+    </g>
+  </g>
+</svg>
