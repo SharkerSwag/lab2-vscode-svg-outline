@@ -1,0 +1,10 @@
+.github/**
+.gitignore
+.gitattributes
+.vscode-test/**
+src/**
+scripts/**
+tsconfig.json
+dist/test/**
+node_modules/.bin/**
+*.vsix

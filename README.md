@@ -1,20 +1,34 @@
-# SVG Lab Explorer and Outline
+# SVG Outline for VS Code
 
-在 VSCode 的 Explorer 中以 `[]` 标记文件类型是文件的 `.svg` URI。用文本编辑器打开 SVG 时，原生 Outline 按 XML 嵌套关系显示节点，带 id 的元素显示 `标签#id`。点击节点跳到源码。编辑导致 XML 暂时不完整时返回空大纲，修复后重新生成。
+高级软件课程 Lab2 的独立 VSCode 扩展。Explorer 给 SVG 文件显示 `[]`，打开 SVG 源码后，原生 Outline 按 XML 层级显示元素。选中 `rect#start` 可跳到其源码。打开示例可同时看到带 ID 的标签、没有 ID 的标签以及嵌套分组。
 
-## 运行
+![VSCode 开发宿主中的 SVG 大纲与源码定位](docs/images/vscode-svg-outline.png)
 
-1. 在本目录执行 `npm ci` 和 `npm run build`。
-2. 使用 VSCode 打开本目录。执行 `code --extensionDevelopmentPath="<本目录>" "<本目录>/examples"` 启动扩展开发宿主。
-3. 观察 Explorer 中 `diagram.svg` 的徽标。与 `notes.txt` 和 `folder.svg/` 比较。
-4. 用 **Open With… → Text Editor** 打开 `diagram.svg`。打开 Explorer 下的 Outline，选择 `rect#start`。
+[详细设计](docs/design.md) · [Explorer 文件标记](docs/images/vscode-svg-badge.png) · [未完成 XML 的大纲状态](docs/images/vscode-svg-incomplete.png)
 
-`npm test` 检查解析和范围。`npm run test:host` 在 VSCode 1.100.3 中验证注册、标记、层级和编辑更新。设置 `SVG_LAB_CAPTURE_DIR` 可同时验证点击定位并把两张截图写入指定目录。
+## 安装和试用
 
-## 接口和设计模式
+需要 Node.js 24 和 VSCode 1.100 或更新版本。在仓库根目录执行：
 
-VSCode 控制 Explorer、文本编辑器、大纲的刷新和点击跳转。扩展激活时向宿主分别注册 `FileDecorationProvider` 和 `DocumentSymbolProvider`，并把注册句柄放入 subscriptions。宿主根据 URI 或当前编辑文档调用提供者，扩展返回界面数据。
+```powershell
+npm ci
+npm run package:vsix
+code --install-extension svg-lab-explorer-outline-0.1.0.vsix
+code examples
+```
 
-- **装饰。** Explorer 行仍由宿主生成，提供者只以 URI 为依据附加徽标。经典 Decorator 通常让包装对象和原对象实现同一个接口，并把原对象保存在内部以转发调用。本扩展实现的是 VSCode 的装饰提供者接口，宿主将结果合成在 Explorer 行上。
-- **适配。** `SvgSymbolProvider` 组合 `SvgOutline`，把 XML 节点、UTF-16 偏移量和嵌套关系转换成 VSCode 的 `DocumentSymbol`、`Range` 及 children。`SvgBadge` 将编辑器 URI 和文件系统类型适配到 `FileDecoration`。
-- **Phase 1 复用。** 复用了树遍历和 XML 输入处理的经验。CLI 模型会补 id、拒绝不支持的图形，并规范化文档，适合作为编辑领域模型。大纲需要保留原始标签、无 id 元素和准确文本范围，因此解析层改用按位置发事件的 SAX 解析，保留所有合法 XML 层级。
+在 Explorer 中比较 `diagram.svg`、`notes.txt` 和名为 `folder.svg` 的目录。用 **Open With… → Text Editor** 打开 `diagram.svg`，在 Outline 中点击 `rect#start`。编辑时如果 XML 暂时不完整，大纲清空，补全后自动恢复。
+
+也可以用 `npm run build`，通过 `code --extensionDevelopmentPath="<此仓库路径>" "<此仓库路径>/examples"` 运行扩展开发宿主。
+
+## 设计和验证
+
+`SvgBadge` 实现文件装饰提供者。VSCode 调用它并把返回的徽标合成在界面上，类似 Decorator 的职责附加。经典 Decorator 会包装原对象并转发调用，这里的资源管理器行由宿主管理。扩展只读取 URI 和文件类型，因而文件名与内容不会改变。
+
+`SvgSymbolProvider` 把 SAX 解析得到的节点、嵌套关系和 UTF-16 偏移转换为 VSCode 的 `DocumentSymbol` 和范围，属于 Adapter。它保留无 ID 的元素和源位置。Phase 1 CLI 的模型会补 ID、规范化属性并筛选图形，因此这里复用了树遍历思路，源文本由独立的解析器处理。
+
+- `npm test` 运行解析和位置测试。
+- `npm run test:host` 验证真实 VSCode 的装饰、大纲和编辑更新。指定 `SVG_LAB_CAPTURE_DIR` 时同时执行界面点击验证并生成三张截图。
+- `npm run package:vsix` 构建可本地安装的扩展包。
+
+课程项目的整体架构、CLI 和 DSH 项目见 [Lab2 导航](https://github.com/SharkerSwag/lab1-svg-editor)。

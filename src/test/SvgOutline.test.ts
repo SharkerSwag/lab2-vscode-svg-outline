@@ -23,3 +23,12 @@ test('edits replace old symbols, and incomplete or malformed XML clears the outl
   assert.deepEqual(parse.parse('<other/>'), []);
   assert.equal(parse.parse('<svg><g id="new"/></svg>')[0]?.children[0]?.id, 'new');
 });
+
+test('requires a supported SVG namespace and validates prefixes', () => {
+  const source = '<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:g id="flow"/></s:svg>';
+  const [root] = parse.parse(source);
+  assert.equal(root?.name, 's:svg');
+  assert.equal(root?.children[0]?.id, 'flow');
+  assert.deepEqual(parse.parse('<svg xmlns="urn:other"><g/></svg>'), []);
+  assert.deepEqual(parse.parse('<s:svg><s:g/></s:svg>'), []);
+});

@@ -30,6 +30,11 @@ export async function run(): Promise<void> {
   assert.equal(flow?.children[0]?.name, 'rect#start');
   assert.equal(flow?.children[0]?.selectionRange.start.line, 2);
   assert.equal(flow?.children[1]?.children[0]?.name, 'text');
+  const uppercase = vscode.Uri.joinPath(root, 'uppercase.SVG');
+  await vscode.workspace.fs.writeFile(uppercase, Buffer.from('<svg><g id="uppercase"/></svg>'));
+  await vscode.workspace.openTextDocument(uppercase);
+  assert.equal((await symbols(uppercase)).find((symbol) => symbol.name === 'svg')?.children[0]?.name, 'g#uppercase');
+  await vscode.workspace.fs.delete(uppercase);
 
   const original = document.getText();
   const replace = (text: string) => editor.edit((edit) => edit.replace(

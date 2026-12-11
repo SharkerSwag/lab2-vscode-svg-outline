@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
@@ -7,11 +7,15 @@ export class WorkbenchCapture {
   constructor(private readonly folder: string) {}
 
   async open(): Promise<WebSocket> {
-    const response = await fetch('http://127.0.0.1:9236/json/list');
+    const portFile = process.env.SVG_LAB_DEVTOOLS_PORT_FILE;
+    if (portFile === undefined) { throw new Error('Workbench debugging port file not configured'); }
+    const port = Number((await readFile(portFile, 'utf8')).split(/\r?\n/u)[0]);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) { throw new Error('Invalid workbench debugging port'); }
+    const response = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(5000) });
     const pages = await response.json() as { url: string; webSocketDebuggerUrl: string }[];
     const page = pages.find((item) => item.url.includes('workbench.html'));
     if (page === undefined) { throw new Error('VS Code workbench target not found'); }
-    const socket = new WebSocket(page.webSocketDebuggerUrl);
+    const socket = new WebSocket(page.webSocketDebuggerUrl, { handshakeTimeout: 5000 });
     await new Promise<void>((ready, failed) => {
       socket.addEventListener('open', () => ready(), { once: true });
       socket.addEventListener('error', () => failed(new Error('Cannot connect to workbench devtools')), { once: true });
